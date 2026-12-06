@@ -6,6 +6,7 @@ A Claude Code mod that puts a band above the prompt: an animated pixel-art Clawd
 
 [![clawd-band's listing on mods4claude](https://mods4claude.com/badge/nninkovic95-clawd-band-plugins-clawd-band.svg)](https://mods4claude.com/mods/nninkovic95-clawd-band-plugins-clawd-band)
 [![Latest version tag](https://img.shields.io/github/v/tag/nninkovic95/clawd-band?sort=semver)](https://github.com/nninkovic95/clawd-band/tags)
+[![Tests](https://github.com/nninkovic95/clawd-band/actions/workflows/tests.yml/badge.svg)](https://github.com/nninkovic95/clawd-band/actions/workflows/tests.yml)
 [![MIT licence](https://img.shields.io/github/license/nninkovic95/clawd-band)](LICENSE)
 [![Last commit](https://img.shields.io/github/last-commit/nninkovic95/clawd-band)](https://github.com/nninkovic95/clawd-band/commits/main)
 
