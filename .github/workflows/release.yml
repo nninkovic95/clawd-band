@@ -1,0 +1,45 @@
+# Publishes the GitHub release when a version tag is pushed, so a tag never sits without one.
+# The tagged commit must be on main, and its plugin.json version must match the tag.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'nninkovic95/clawd-band'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Test the release scripts
+        run: node --test .github/scripts/release-notes.test.mjs .github/scripts/release-check.test.mjs
+      - name: Check the tag
+        run: |
+          if git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then on_main=true; else on_main=false; fi
+          ON_MAIN=$on_main node .github/scripts/release-check.mjs "$TAG" plugins/clawd-band/.claude-plugin/plugin.json
+      - name: Write the notes
+        run: git log -1 --format=%B "$GITHUB_SHA" | node .github/scripts/release-notes.mjs > "$RUNNER_TEMP/notes.md"
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "Release $TAG already exists; leaving it as it is."
+          else
+            gh release create "$TAG" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --latest --verify-tag
+          fi
