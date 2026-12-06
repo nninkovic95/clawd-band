@@ -13,7 +13,7 @@ const PERCENT = 3 // "99%": a window used up reads 99%, so the percentage keeps 
 const RESET = 12 // " 06d-23h-59m" or " 04h-59m-59s": one width for every row
 const SHORT_RESET = 8 // " 06d-23h" or " 04h-59m": the two biggest units, where the band is narrow
 const MIN_BAR = 4
-const MAX_BAR = 255 // the most cells an Image takes; the bars in text keep to it, so both forms end at one place
+const MAX_IMAGE_COLUMNS = 255 // a wider pill is drawn as adjacent images
 const EDGE = 1 // the cell kept free at the band's right edge
 const FRAME = 2 // a dim dot either side of the bars
 
@@ -47,7 +47,7 @@ export type View = {
 // How the band lays itself out at its width: which form of Clawd, how wide
 // his column, and how much of each countdown.
 // `before` and `gap` are the cells before and after Clawd's column.
-export type Fit = {
+type Fit = {
   form: 'picture' | 'text' | null
   before: number
   left: number
@@ -65,7 +65,7 @@ const effortText = (effort: string | null): string => (effort ? ` · ${effort}` 
 // MIN_BAR cells. Clawd's column is the picture's width while that fits, so the
 // bars stay put when the picture and the text swap. The bars take every cell
 // left, with one cell either side of Clawd.
-export const fit = (view: View): Fit | null => {
+const fit = (view: View): Fit | null => {
   const caption = view.model ? view.model.name + effortText(view.model.effort) : ''
   const label = Math.max(0, ...view.rows.map(row => row.label.length)) // "7d" or "200k"
   const forms: [Fit['form'], number][] = view.clawd
@@ -80,7 +80,7 @@ export const fit = (view: View): Fit | null => {
     const side = left > 0 ? 1 : 0
     const room = view.columns - side - left - side - label - FRAME - PERCENT - EDGE
     const reset = [RESET, SHORT_RESET].find(reset => room - reset >= MIN_BAR) ?? 0
-    const barWidth = Math.min(MAX_BAR, Math.max(MIN_BAR, room - reset))
+    const barWidth = Math.max(MIN_BAR, room - reset)
     const at: Fit = { form, before: side, left, gap: side, label, reset, barWidth }
     return { at, room }
   })
@@ -93,8 +93,9 @@ const rowScope = (row: Row): string => `clawd-band-${row.label}`
 const DOT = '·'
 
 export function band(view: View, settings: Settings, { Box, Text, Image }: Elements['terminal']) {
+  const loadingPictures: { key: string; sourceAt: (phase: number) => Picture }[] = []
   const fitted = fit(view)
-  if (!fitted) return <Box />
+  if (!fitted) return { element: <Box />, fit: null, loadingPictures }
   const { form, before, left, gap, label, reset, barWidth } = fitted
 
   const probe = view.pictures === null ? <Text> </Text> : <Image key="probe" source={PROBE} columns={1} rows={1} alt=" " />
@@ -112,7 +113,7 @@ export function band(view: View, settings: Settings, { Box, Text, Image }: Eleme
     const fill = row.percent ?? 0
     const paint = row.color ?? row.own
     const percent = row.percent == null ? (row.isLoading ? spin : '--') : `${String(Math.min(99, Math.round(fill))).padStart(2, '0')}%`
-    const timer = row.isLoading ? row.timer.replaceAll('-', spin) : row.timer
+    const timer = (row.isLoading ? row.timer.replaceAll('-', spin) : row.timer).slice(0, reset - 1)
     return (
       <Box key={`row-${row.label}`} flexDirection="row" hover={{ scope: rowScope(row) }}>
         <Text dimColor>{row.label.padEnd(label)}</Text>
@@ -120,9 +121,11 @@ export function band(view: View, settings: Settings, { Box, Text, Image }: Eleme
             from its figure: they guide the eye along the row. */}
         <Text dimColor>{DOT}</Text>
         {isPicture ? (
-          <Image
-            key={`bar-${row.label}`}
-            source={pill({
+          Array.from({ length: Math.ceil(barWidth / MAX_IMAGE_COLUMNS) }, (_, tile) => {
+            const start = tile * MAX_IMAGE_COLUMNS
+            const columns = Math.min(MAX_IMAGE_COLUMNS, barWidth - start)
+            const key = tile === 0 ? `bar-${row.label}` : `bar-${row.label}-${tile + 1}`
+            const sourceAt = (loading: number) => pill({
               columns: barWidth,
               ratio: settings.cellRatio,
               percent: fill,
@@ -131,12 +134,11 @@ export function band(view: View, settings: Settings, { Box, Text, Image }: Eleme
               fill: paint.rgba,
               track: settings.empty.rgba,
               warn: settings.warning.rgba,
-              ...(row.isLoading ? { loading: phase } : {}),
-            })}
-            columns={barWidth}
-            rows={1}
-            alt={`${row.label} ${percent}`}
-          />
+              ...(row.isLoading ? { loading } : {}),
+            }, start, columns)
+            if (row.isLoading) loadingPictures.push({ key, sourceAt })
+            return <Image key={key} source={sourceAt(phase)} columns={columns} rows={1} alt={tile === 0 ? `${row.label} ${percent}` : ' '} />
+          })
         ) : (
           runsOf(row, fill).map(run => (
             <Text
@@ -148,11 +150,11 @@ export function band(view: View, settings: Settings, { Box, Text, Image }: Eleme
           ))
         )}
         <Text dimColor>{DOT}</Text>
-        <Text dimColor={row.percent == null}>{percent.padStart(PERCENT)}</Text>
+        <Text dimColor={row.percent == null}>{row.isLoading ? percent : percent.padStart(PERCENT)}</Text>
         {reset > 0 ? <Text> </Text> : null}
         {reset > 0 ? (
           <Text bold={row.isLive || !!row.color} color={row.color?.text} dimColor={!row.isLive && !row.color}>
-            {timer.slice(0, reset - 1).padStart(reset - 1)}
+            {row.isLoading ? timer.trimStart() : timer.padStart(reset - 1)}
           </Text>
         ) : null}
       </Box>
@@ -180,7 +182,7 @@ export function band(view: View, settings: Settings, { Box, Text, Image }: Eleme
       />
     ) : null
 
-  return (
+  const element = (
     // An empty row on top keeps the band clear of the line above it.
     <Box key="band" flexDirection="column">
       {probe}
@@ -228,4 +230,5 @@ export function band(view: View, settings: Settings, { Box, Text, Image }: Eleme
       })}
     </Box>
   )
+  return { element, fit: fitted, loadingPictures }
 }

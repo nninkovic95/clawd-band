@@ -1,7 +1,7 @@
 import type { EngineInterface, Register, SessionContextUsage, SessionUsage, Timer, TurnCompleteReason } from 'claude-code'
 
 import type { Model, Pose, Usage } from '../types'
-import { band, fit } from './band'
+import { band } from './band'
 import { rowsOf } from './rows'
 import type { Row } from './rows'
 import { estimatedTokens, syncContext } from './context'
@@ -106,6 +106,7 @@ const live: {
   rowsBuilt: { key: string; rows: Row[] } | null
   // Whether the last draw had a row spinning: it is redrawn each frame.
   isSpinning: boolean
+  loadingPictures: ReturnType<typeof band>['loadingPictures']
 } = {
   isCompacting: false,
   isWorking: false,
@@ -118,6 +119,7 @@ const live: {
   rowsDrawn: null,
   rowsBuilt: null,
   isSpinning: false,
+  loadingPictures: [],
 }
 
 // What the band draws: the pose or the plain body between two, in its variant and its frame.
@@ -249,10 +251,17 @@ async function tick($: EngineInterface) {
     quietly(everySecond($, now, reading))
     quietly(redrawRows($, now, reading))
   }
+  const requestId = live.bandId
+  const loading = requestId && config.animate
+    ? Promise.allSettled(live.loadingPictures.map(({ key, sourceAt }) =>
+        $.ui.blit({ requestId, key, source: sourceAt(Math.floor(now / FRAME_MS)) }),
+      ))
+    : null
   await probe($, isNewSecond)
   await showFrame($)
-  // A spinning row has a frame of its own each period.
-  if (live.isSpinning) $.ui.invalidate('ui.render')
+  // Picture tiles update in place. The loading label and text bars still redraw.
+  if (live.bandId && live.isSpinning) $.ui.invalidate('ui.render')
+  await loading
 }
 
 const STALLED_MS = 2_000
@@ -392,7 +401,6 @@ export const register: Register = (on, options) => {
       return next(e)
     }
 
-    live.bandId = e.requestId
     live.isWorking = e.props.isWorking
     // The state is read here, whatever the rows are built from: a write of it redraws the band.
     const [now, model, usage, cacheAt] = await Promise.all([$.clock.now(), readModel($), readUsage($), readCacheAt($)])
@@ -410,7 +418,10 @@ export const register: Register = (on, options) => {
     const clawd: Clawd | null = config.sprite === 'off' ? null : { text, picture }
     const name = model.name ? shortModel(model.name) : '--'
     // Everything turned off: the row above the prompt is not the mod's.
-    if (!clawd && !config.showModel && rows.length === 0) return next(e)
+    if (!clawd && !config.showModel && rows.length === 0) {
+      live.bandId = null
+      return next(e)
+    }
     const view = {
       columns: e.props.bodyColumns,
       pictures,
@@ -419,8 +430,10 @@ export const register: Register = (on, options) => {
       rows,
       phase: config.animate ? Math.floor(now / FRAME_MS) : 0,
     }
-    const form = fit(view)?.form ?? null
-    screen.drew(form, text)
-    return band(view, config, $.ui.resolve(e))
+    const drawing = band(view, config, $.ui.resolve(e))
+    live.bandId = drawing.fit ? e.requestId : null
+    live.loadingPictures = drawing.loadingPictures
+    screen.drew(drawing.fit?.form ?? null, text)
+    return drawing.element
   })
 }

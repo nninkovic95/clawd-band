@@ -111,6 +111,26 @@ const tossed = art(
 const turned = timing('full')
 export const waiting: Loop<Art> = [turned, turned, timing('half'), timing('spent'), timing('spent', 'shut'), tossed]
 
+// Waiting: a ball leaves Clawd's hand, squashes on the floor and rebounds.
+const BALL = [' rrr ', 'rryrr', 'rrrrr', ' rrr ']
+const STRETCHED_BALL = [' r ', 'rrr', 'ryr', 'rrr', ' r ']
+const TEXT_BALL = tall([' rrr ', 'rrrrr'])
+const TEXT_STRETCHED_BALL = tall(['rrr', 'rrr'])
+const bounce = (right: Body['right'], ball: Layer, textBall: Layer, shadow: Layer): Art => {
+  const pose: Body = { x: -3, eyes: 'right', right }
+  return art(scene(pose, shadow, ball), scene(pose, textBall))
+}
+const ballInHand = bounce('out', [BALL, 19, 6], [TEXT_BALL, 19, 6], [['kkk'], 21, 13])
+export const bouncing: Loop<Art> = [
+  ballInHand,
+  ballInHand,
+  bounce('down', [STRETCHED_BALL, 22, 7], [TEXT_STRETCHED_BALL, 22, 8], [['kkk'], 22, 13]),
+  bounce('down', [[' rrrr ', 'rrrrrr', ' rrrr '], 22, 11], [['rrrrrr', 'rrrrrr'], 22, 12], [['kkkkkk'], 22, 13]),
+  bounce('down', [STRETCHED_BALL, 22, 6], [TEXT_STRETCHED_BALL, 22, 6], [['kkk'], 22, 13]),
+  bounce('up', [BALL, 19, 4], [TEXT_BALL, 19, 4], [['kkk'], 21, 13]),
+  ballInHand,
+]
+
 // Thinking: a thought cloud bubbling up from the head, the dots in it counting
 // up. In the text each dot is a gap in the cloud.
 const CLOUD = ['  www ww ', ' wwwwwwww', 'wwwwwwwww', ' wwwwwww ']

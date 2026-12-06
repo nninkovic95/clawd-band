@@ -95,9 +95,10 @@ test(
 
 test('a roll picks among the variants, and a pose that plays once says so', async () => {
   const picture = picturesIn(CLAUDE_ORANGE)
-  expect(POSES.working.variants.length).toBe(3)
+  const count = POSES.working.variants.length
+  expect(count).toBe(4)
   expect(picture('working', 0, 0) === picture('working', 1, 0)).toBe(false)
-  expect(picture('working', 3, 0)).toBe(picture('working', 0, 0))
+  expect(picture('working', count, 0)).toBe(picture('working', 0, 0))
   expect(POSE_NAMES.filter(pose => POSES[pose].once)).toEqual(['finished', 'interrupted', 'refused', 'failed'])
 })
 

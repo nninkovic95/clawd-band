@@ -32,8 +32,8 @@ test('a usage row with no reading spins its dashes, - \\ | /, and its bar is sla
   for (let frame = 0; frame < 9; frame++) {
     await clock.advance(400)
     const row = wordsOf(await ui.find({ key: 'row-5h' }))
-    // The percentage and the countdown spin together: every dash is the frame's glyph.
-    const [, glyph] = /(.)\s+\1\1h\1\1\1m\1\1\1s$/.exec(row) ?? []
+    // The spinner sits beside the divider and shares its frame with the countdown.
+    const [, glyph] = /·(.) \1\1h\1\1\1m\1\1\1s$/.exec(row) ?? []
     expect(glyph).toBeDefined()
     glyphs.push(glyph ?? '')
     expect(row.includes('/')).toBe(true)
@@ -96,7 +96,7 @@ test('before the first reply the drawn context row is slashes, a mark for its pe
     await clock.advance(1000)
     const row = wordsOf(await ui.find({ key: 'row-200k' }))
     // Still bars hold the first mark, `-`: one where the percent goes, and the countdown's dashes.
-    expect(row).toMatch(/\/\/\/.*\s-\s+--h---m---s$/)
+    expect(row).toMatch(/\/\/\/.*·- --h---m---s$/)
     expect(row.includes('%')).toBe(false)
     expect(await ui.find({ key: 'detail-200k' })).toBe(undefined)
   }

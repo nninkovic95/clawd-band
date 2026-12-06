@@ -55,6 +55,37 @@ export const cooking: Loop<Art> = [
   cook('shut', [['llll', 'yyyy'], SIDE, 6], [tall(['llll']), SIDE, TOP + 2]),
 ]
 
+// Working: a squat and an overhead press. The text barbell stays below the
+// picture's extra row, with Clawd's head dropped a quadrant for the hold.
+const BARBELL = [
+  'umm                mmu',
+  'ugmwwwwwwwwwwwwwwwwmgu',
+  'ugm                mgu',
+  'umm                mmu',
+]
+const holdBarbell = (head: number, eyes: Body['eyes'], y: number) => {
+  const grip = y + 1
+  const arm = fill(2, Math.max(2, head + 6 - grip))
+  return scene({ y: head, eyes, left: 'none', right: 'none' }, [BARBELL, 3, y], [arm, 7, grip], [arm, 19, grip])
+}
+const press = (pictureY: number, textY: number, head = TOP, eyes: Body['eyes'] = 'open', textHead = head): Art =>
+  art(holdBarbell(head, eyes, pictureY), holdBarbell(textHead, eyes, textY))
+const barbellReady = press(9, 8)
+const barbellSquat = press(10, 10, TOP + 1, 'shut')
+const barbellOverhead = press(0, TOP, TOP, 'open', TOP + 2)
+export const lifting: Loop<Art> = [
+  barbellReady,
+  barbellSquat,
+  barbellSquat,
+  press(6, 6),
+  press(2, TOP, TOP, 'open', TOP + 2),
+  barbellOverhead,
+  barbellOverhead,
+  press(4, 6),
+  press(9, 8, TOP + 1),
+  barbellReady,
+]
+
 // Reading: a book held open, the eyes running along the line, then a page turns.
 const BOOK = ['bbbbbb  bbbbbb', 'bmmmmbllbmmmmb', 'bbbbbbllbbbbbb', 'bmmmbbllbmmbbb']
 const reader = (eyes: Body['eyes'], ...leaf: Layer[]): Art => art(scene({ eyes }, [BOOK, 7, 8], ...leaf))

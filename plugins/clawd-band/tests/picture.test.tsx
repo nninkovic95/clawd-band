@@ -125,15 +125,60 @@ test('a bar is a picture the shape of its cells', { options: { cell_ratio: '2.34
   await ui.unmount()
 })
 
-test('in a very wide window a bar stays a picture an Image takes', { options: { cell_ratio: '2.34' } }, async ($, on) => {
+test('a full-width context loading pill advances its mounted picture tiles on each tick', {
+  options: { sprite: 'off', show_model: false, show_five_hour: false, show_weekly: false },
+}, async ($, on) => {
+  const clock = mock.clock(on, { now: NOW })
+  on('session.usage', () => usageOf([], { window: 1_000_000 }))
+  on('ui.render', core)
+  const swaps = new Map<string, string[]>()
+  on('ui.blit', ($, e) => {
+    if (e.key.startsWith('bar-1m') && 'source' in e && 'rgba' in e.source) {
+      const frames = swaps.get(e.key) ?? []
+      frames.push(e.source.rgba)
+      swaps.set(e.key, frames)
+    }
+    return { value: {} }
+  })
+  const ui = await $.ui.mount({ ...BAND, props: { ...BAND.props, bodyColumns: 330 } })
+  await clock.advance(1)
+  const first = await imageOf(ui, 'bar-1m')
+  const second = await imageOf(ui, 'bar-1m-2')
+  await clock.advance(1600)
+  for (const [key, initial] of [['bar-1m', first], ['bar-1m-2', second]] as const) {
+    const frames = swaps.get(key) ?? []
+    expect(frames.length).toBeGreaterThanOrEqual(4)
+    const cycle = frames.slice(-4)
+    expect(new Set(cycle).size).toBe(4)
+    expect(cycle[3]).toBe(initial?.source.rgba)
+  }
+  expect([first?.columns, second?.columns]).toEqual([255, 55])
+  await ui.unmount()
+})
+
+test('a filled pill spans all available cells in a wide terminal', { options: { cell_ratio: '2.34' } }, async ($, on) => {
   const clock = mock.clock(on, { now: NOW })
   withFiveHour(on, 40)
   const ui = await $.ui.mount({ ...BAND, props: { ...BAND.props, bodyColumns: 330 } })
   await clock.advance(1)
   const bar = await imageOf(ui, 'bar-5h')
-  // An Image is at most 255 cells and 2048 pixels across. 255 cells at 28 pixels a row would be
-  // 3051 across; at 18 a row they are 255 x 18 / 2.34 = 1962.
-  expect([bar?.columns, bar?.rows, bar?.source.width, bar?.source.height]).toEqual([255, 1, 1962, 18])
+  const last = await imageOf(ui, 'bar-5h-2')
+  expect([bar?.columns, last?.columns, bar?.rows, last?.rows]).toEqual([255, 35, 1, 1])
+  await ui.unmount()
+})
+
+test('a band too narrow to draw sends no picture probes', async ($, on) => {
+  const clock = mock.clock(on, { now: NOW })
+  on('ui.render', core)
+  const swaps: string[] = []
+  on('ui.blit', ($, e) => {
+    swaps.push(e.key)
+    return { value: {} }
+  })
+  const ui = await $.ui.mount({ ...BAND, props: { ...BAND.props, bodyColumns: 10 } })
+  await clock.advance(1200)
+  expect(await ui.find({ key: 'probe' })).toBeUndefined()
+  expect(swaps).toEqual([])
   await ui.unmount()
 })
 
@@ -282,7 +327,7 @@ test('pill bars sit in rows one under the other, a little air over and under eac
 
 const SILVER = [190, 195, 205, 255]
 
-test('a pill still loading is silver slashes that move a step a frame and come round in four, with none of the fill', () => {
+test('loading stripes move inside the pill and leave its rim and gap still', () => {
   const spec = { columns: 12, ratio: 2.2, percent: 0, segments: 1, warned: 0, fill: [255, 0, 0, 255], track: [30, 30, 30, 102], warn: [0, 255, 0, 255] }
   const count = (rgba: string, colour: number[]): number => {
     const bytes = Uint8Array.fromBase64(rgba)
@@ -290,9 +335,21 @@ test('a pill still loading is silver slashes that move a step a frame and come r
     for (let at = 0; at < bytes.length; at += 4) if (colour.every((value, channel) => bytes[at + channel] === value)) found++
     return found
   }
-  const frames = [0, 1, 2, 3, 4].map(loading => pill({ ...spec, loading } as never).rgba)
+  const images = [0, 1, 2, 3, 4].map(loading => pill({ ...spec, loading } as never))
+  const frames = images.map(image => image.rgba)
   expect(count(frames[0] ?? '', SILVER)).toBeGreaterThan(50)
   expect(count(frames[0] ?? '', [255, 0, 0, 255])).toBe(0)
   expect(new Set(frames.slice(0, 4)).size).toBe(4)
   expect(frames[4]).toBe(frames[0])
+  for (const { rgba, width, height } of images) {
+    const bytes = Uint8Array.fromBase64(rgba)
+    const pixel = (x: number, y: number) => [...bytes.slice((y * width + x) * 4, (y * width + x) * 4 + 4)]
+    const center = Math.floor(width / 2)
+    expect(pixel(center, 3)).toEqual(spec.track)
+    expect(pixel(center, 5)).toEqual([0, 0, 0, 0])
+    const top = bytes.subarray(0, width * 7 * 4).toBase64()
+    const bottom = bytes.subarray(width * (height - 7) * 4).toBase64()
+    expect(count(top, SILVER)).toBe(0)
+    expect(count(bottom, SILVER)).toBe(0)
+  }
 })

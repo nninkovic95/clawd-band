@@ -455,22 +455,22 @@ test(
 )
 
 test(
-  'at the widest bar, with dots on, no row is wider than the band and each bar is a whole picture of 255 cells',
+  'in a wide terminal, each bar fills its row without exceeding the limits on an Image',
   async ($, on) => {
     const clock = mock.clock(on, { now: NOW })
     sessionOf(on, INSIDE)
-    // A band wider still keeps its bars at 255 cells.
     for (const columns of [295, 400]) {
       const ui = await $.ui.mount({ ...WIDEST, props: { ...WIDEST.props, bodyColumns: columns } })
       await clock.advance(1000)
       const drawn = (await ui.drawn()) as Laid
       expect(cellsAcross(drawn)).toBeLessThanOrEqual(columns)
       expect(overhangs(drawn, columns)).toEqual([])
-      // 255 cells take a row of fewer pixels, so that the picture stays within the 2048 an Image
-      // takes across: 2048 times 2.2 over 255 is 17.67, a row of 17; across, 255 times 17 over 2.2.
       const bars = await picturedBars(ui)
-      expect(bars.map(bar => bar[0])).toContain('bar-1m')
-      expect(bars.map(bar => bar.slice(1))).toEqual(bars.map(() => [255, 1, 1970, 17, true]))
+      for (const key of ['bar-7d', 'bar-5h', 'bar-1m']) {
+        const tiles = bars.filter(bar => bar[0] === key || bar[0] === `${key}-2`)
+        expect(tiles.map(tile => tile[1])).toEqual([255, columns - 293])
+        expect(tiles.every(tile => tile[2] === 1 && Number(tile[3]) <= 2048 && tile[5] === true)).toBe(true)
+      }
       await ui.unmount()
     }
   },
@@ -493,7 +493,7 @@ test(
     const widths: [number, number][] = [
       [23, 4],
       [293, 255],
-      [400, 255],
+      [400, 362],
     ]
     for (const [columns, cells] of widths) {
       const ui = await $.ui.mount({ ...BAND, props: { ...BAND.props, bodyColumns: columns } })

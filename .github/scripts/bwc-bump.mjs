@@ -16,6 +16,10 @@ const NAME = 'clawd-band';
 const LISTING_BRANCH = 'add-clawd-band';
 const BUMP_BRANCH = 'update-clawd-band';
 const FILE = '.claude-plugin/marketplace.json';
+// Where the plugin lives in this repo. The listing must point at the same place,
+// and plugin.json is read from it, so the two cannot drift apart.
+const PLUGIN_PATH = 'plugins/clawd-band';
+const PLUGIN_URL = `https://github.com/${PLUGIN_REPO}.git`;
 const AUTHOR = { name: 'SleepNoMore', email: '324457260+nninkovic95@users.noreply.github.com' };
 
 const inActions = Boolean(process.env.GITHUB_ACTIONS);
@@ -54,7 +58,19 @@ export const sameMinor = (a, b) => parseVersion(a).slice(0, 2).join('.') === par
 export function findEntry(text) {
   const hits = JSON.parse(text).plugins.filter((p) => p.name === NAME);
   if (hits.length > 1) throw new Error(`${FILE} has ${hits.length} "${NAME}" entries`);
-  return hits[0] ? { version: hits[0].version, sha: hits[0].source?.sha } : null;
+  return hits[0] ? { version: hits[0].version, sha: hits[0].source?.sha, source: hits[0].source } : null;
+}
+
+// A bump changes only version and sha. If the listing points somewhere other
+// than the folder the sha is taken from, those two lines would leave installs
+// broken (davepoon/buildwithclaude#814), so stop and let a person fix the entry.
+export function checkSource(source) {
+  const want = { source: 'git-subdir', url: PLUGIN_URL, path: PLUGIN_PATH };
+  for (const [key, value] of Object.entries(want)) {
+    if (source?.[key] !== value) {
+      throw new Error(`the listing's source.${key} is ${JSON.stringify(source?.[key])}, not ${JSON.stringify(value)}; a version and sha bump cannot fix that, so change the entry by hand first`);
+    }
+  }
 }
 
 // Line edits keep the rest of the file byte for byte; re-serialising it would
@@ -149,7 +165,7 @@ function main() {
   const manual = process.env.MODE === 'manual';
   if (inActions && !process.env.GH_TOKEN) throw new Error('the BWC_TOKEN secret is not set');
 
-  const plugin = JSON.parse(readFileSync('plugins/clawd-band/.claude-plugin/plugin.json', 'utf8'));
+  const plugin = JSON.parse(readFileSync(`${PLUGIN_PATH}/.claude-plugin/plugin.json`, 'utf8'));
   if (plugin.name !== NAME) throw new Error(`plugin.json names "${plugin.name}", not "${NAME}"`);
   const to = {
     version: (dry && process.env.PRETEND_VERSION) || plugin.version,
@@ -170,6 +186,7 @@ function main() {
   const pendingText = pr ? raw(FORK, pr.headRefName) : raw(UPSTREAM, 'main');
   const pending = findEntry(pendingText);
   if (!pending) throw new Error(`${FORK}:${pr.headRefName} has no ${NAME} entry`);
+  checkSource(pending.source);
 
   const where = pr ? `PR #${pr.number}` : `${UPSTREAM} main`;
   const order = compareVersions(to.version, pending.version);

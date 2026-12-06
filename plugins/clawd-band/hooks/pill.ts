@@ -53,15 +53,20 @@ const inPill = (x: number, y: number, from: number, to: number, height: number, 
 const painter = (spec: Pill, { width, height }: Size) => {
   const line = lineOf(height)
   const air = line
-  if (spec.loading !== undefined) {
-    // Slashes: lines of constant x + y, each as wide as the bar's own line is thick, a
-    // step further along each frame, and so a whole period after four.
-    const step = Math.max(2, Math.round(height / 6))
+  // The fill stands in from the bar's outline by the air, the rim and its clear ring.
+  const inset = air + 2 * line
+  const loading = spec.loading
+  if (loading !== undefined) {
+    // Keep the rim still and confine the moving slashes to the middle of the track.
+    const stripeInset = Math.max(inset, Math.floor(height / 4))
+    const step = Math.max(1, Math.round(height / 8))
     const period = 4 * step
     return (x: number, y: number): Rgba | null => {
       if (!inPill(x, y, 0, width, height, air)) return null
-      const along = (((Math.floor(x + y) - spec.loading! * step) % period) + period) % period
-      return along < period / 2 ? SILVER : spec.track
+      if (!inPill(x, y, 0, width, height, air + line)) return spec.track
+      if (!inPill(x, y, 0, width, height, inset)) return null
+      const along = ((Math.floor(x + y) - loading * step) % period + period) % period
+      return along < line && inPill(x, y, 0, width, height, stripeInset) ? SILVER : spec.track
     }
   }
   const layout = barLayout(spec.percent, spec.segments, spec.warned)
@@ -69,8 +74,6 @@ const painter = (spec: Pill, { width, height }: Size) => {
   const warnFrom = layout.warnFrom * width
   // A fill shorter than it is high is still round: a pill is never less than a circle.
   const end = layout.fill * width
-  // The fill stands in from the bar's outline by the air, the rim and its clear ring.
-  const inset = air + 2 * line
   const inFill = (x: number, y: number, grown: number): boolean => end > 0 && inPill(x, y, 0, end, height, inset - grown)
   return (x: number, y: number): Rgba | null => {
     if (!inPill(x, y, 0, width, height, air)) return null
@@ -98,31 +101,37 @@ const blend = (colourAt: ColourAt, x: number, y: number): Rgba | null => {
   return [Math.round(red / solid), Math.round(green / solid), Math.round(blue / solid), Math.round(solid / (SAMPLES * SAMPLES))]
 }
 
-const draw = (spec: Pill): Picture => {
+const draw = (spec: Pill, start: number, columns: number): Picture => {
   const size = sizeOf(spec)
   const colourAt = painter(spec, size)
-  const px = new Uint8Array(size.width * size.height * 4)
+  // Neighbouring Images sample adjacent spans of the same pill, including
+  // its fill, seams and moving slashes.
+  const left = Math.round(start * size.width / spec.columns)
+  const right = Math.round((start + columns) * size.width / spec.columns)
+  const width = right - left
+  const px = new Uint8Array(width * size.height * 4)
   for (let y = 0; y < size.height; y++) {
-    for (let x = 0; x < size.width; x++) {
+    for (let x = left; x < right; x++) {
       // Most pixels lie off every edge, and no part of a bar is thinner than a pixel: where
       // the four corners agree the pixel is that colour whole, and the samples are spared.
       const corner = colourAt(x, y)
       const isWhole = corner === colourAt(x + 1, y) && corner === colourAt(x, y + 1) && corner === colourAt(x + 1, y + 1)
       const colour = isWhole ? corner : blend(colourAt, x, y)
-      if (colour) px.set(colour, (y * size.width + x) * 4)
+      if (colour) px.set(colour, (y * width + x - left) * 4)
     }
   }
-  return { rgba: px.toBase64(), ...size }
+  return { rgba: px.toBase64(), width, height: size.height }
 }
 
 // The pictures drawn last, by what they were drawn from: the band is drawn
 // every second, and a bar seldom changes.
-const KEPT = 8
+const KEPT = 32
 const kept = new Map<string, Picture>()
 
-export const pill = (spec: Pill): Picture => {
-  const key = JSON.stringify(spec)
-  const picture = kept.get(key) ?? draw(spec)
+export const pill = (spec: Pill, start = 0, columns = spec.columns): Picture => {
+  const frame = spec.loading === undefined ? spec : { ...spec, loading: spec.loading % 4 }
+  const key = JSON.stringify([frame, start, columns])
+  const picture = kept.get(key) ?? draw(frame, start, columns)
   // Set again, it is the newest; the oldest goes once there are too many.
   kept.delete(key)
   kept.set(key, picture)

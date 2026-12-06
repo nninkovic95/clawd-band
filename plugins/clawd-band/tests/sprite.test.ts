@@ -2,6 +2,7 @@ import { expect, test } from 'claude-code/testing'
 
 import { CLAUDE_ORANGE } from '../hooks/color'
 import { lengthOf, picturesIn, PIXEL_WIDTH, POSES, SCALE } from '../hooks/sprite'
+import { bouncing, waiting } from '../hooks/sprite/rest'
 
 // The animations as the picture shows them, read back pixel by pixel.
 const draw = picturesIn(CLAUDE_ORANGE)
@@ -33,8 +34,8 @@ const step = (before: number, after: number, rivets = 1): number => {
   return Math.atan2(Math.sin(turn), Math.cos(turn)) / rivets
 }
 
-test('waiting is the hourglass, with no loading ring', async () => {
-  expect(POSES.waiting.variants.length).toBe(1)
+test('waiting can show the hourglass or the bouncing ball', async () => {
+  expect(POSES.waiting.variants).toEqual([waiting, bouncing])
 })
 
 test('the cogs turn on each other: the big one clockwise, the small one the other way', async () => {
