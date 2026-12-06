@@ -1,0 +1,38 @@
+# Runs the plugin's own checks on every push and pull request that touches it.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'plugins/clawd-band/**'
+      - '.github/workflows/tests.yml'
+  pull_request:
+    paths:
+      - 'plugins/clawd-band/**'
+      - '.github/workflows/tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Claude Code
+        run: npm install --global @anthropic-ai/claude-code
+      - name: Show the version
+        run: claude --version
+      - name: Validate the plugin
+        run: claude plugin validate plugins/clawd-band
+      - name: Run the tests
+        run: claude plugin test plugins/clawd-band
