@@ -4,7 +4,7 @@ import { expect, mock, test } from 'claude-code/testing'
 import { shownPose } from '../hooks/register'
 import { lengthOf, POSES, SCENES } from '../hooks/sprite'
 import type { Pose } from '../types'
-import { BAND, core, NOW, replied, usageOf } from './band.fixtures'
+import { BAND, core, NOW, replied, SLOW, usageOf } from './band.fixtures'
 
 test('outside a turn a pose of the turn shows as rest; a compaction and an ending show', async () => {
   expect(shownPose('working', true)).toBe('working')
@@ -14,7 +14,7 @@ test('outside a turn a pose of the turn shows as rest; a compaction and an endin
   expect(shownPose('finished', false)).toBe('finished')
 })
 
-test('Clawd keeps moving while a question waits on the person', { options: { random_poses: false } }, async ($, on) => {
+test('Clawd keeps moving while a question waits on the person', { options: { random_poses: false }, ...SLOW }, async ($, on) => {
   const clock = mock.clock(on, { now: NOW })
   on('ui.render', core)
   const sent: string[] = []

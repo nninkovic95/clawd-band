@@ -6,6 +6,7 @@ import { pill } from '../hooks/pill'
 import { BAND as KIT_BAND, core, imageOf, NOW, pixelOf, replied, REPLIED_AT, usageOf } from './kit'
 import type { Drawn } from './kit'
 import { settings } from '../hooks/settings'
+import { SLOW } from './band.fixtures'
 
 // The kit's band, two columns narrower: a row's label, two dots and figure take 2 + 2 + 3 cells,
 // not the 3 + 2 + 4 of a padded label beside blank cells, so its bars keep the width these tests count in.
@@ -337,7 +338,7 @@ test('a session whose window a reply has measured is asked for no breakdown', as
 
 test(
   'with the options as they come a session a reply has measured is never asked for its breakdown, and the context bar is the plain one',
-  { options: { cell_ratio: '2.34' } },
+  { options: { cell_ratio: '2.34' }, ...SLOW },
   async ($, on) => {
     const clock = mock.clock(on, { now: NOW })
     const asked = sessionOf(on)
@@ -456,6 +457,7 @@ test(
 
 test(
   'in a wide terminal, each bar fills its row without exceeding the limits on an Image',
+  SLOW,
   async ($, on) => {
     const clock = mock.clock(on, { now: NOW })
     sessionOf(on, INSIDE)
