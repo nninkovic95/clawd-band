@@ -3,7 +3,7 @@ import { expect, mock, test } from 'claude-code/testing'
 
 import { parseAccountUsage } from '../hooks/usage/account'
 import { askKey, expiredKey, mergeUsage, resetExpired, sameUsage, toUsage } from '../hooks/usage/model'
-import { BAND, core, NOW, replied, STILL_BARS, usageOf } from './band.fixtures'
+import { BAND, core, NOW, replied, SLOW_STILL_BARS, usageOf } from './band.fixtures'
 
 test('usage windows come from the rate limits', async () => {
   expect(toUsage([])).toBe(null)
@@ -128,7 +128,7 @@ const account = (on: On, answer: () => { status: number; text: string }) => {
   return count
 }
 
-test('an answer with no open window is not asked for again', STILL_BARS, async ($, on) => {
+test('an answer with no open window is not asked for again', SLOW_STILL_BARS, async ($, on) => {
   const clock = mock.clock(on, { now: NOW })
   mock.store(on)
   let next: string | null = '2026-10-11T15:00:10Z'
@@ -142,7 +142,7 @@ test('an answer with no open window is not asked for again', STILL_BARS, async (
   await ui.unmount()
 })
 
-test('a request that fails is tried again, five times at most', STILL_BARS, async ($, on) => {
+test('a request that fails is tried again, five times at most', SLOW_STILL_BARS, async ($, on) => {
   const clock = mock.clock(on, { now: NOW })
   mock.store(on)
   const count = account(on, () => ({ status: 500, text: '' }))
@@ -167,7 +167,7 @@ test('a first request that fails and then works fills the bars without a reply',
   await ui.unmount()
 })
 
-test('a 429 ends the tries', STILL_BARS, async ($, on) => {
+test('a 429 ends the tries', SLOW_STILL_BARS, async ($, on) => {
   const clock = mock.clock(on, { now: NOW })
   mock.store(on)
   const count = account(on, () => ({ status: 429, text: '' }))

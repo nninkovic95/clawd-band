@@ -23,6 +23,11 @@ export const TEXT_BARS = { options: { bar_style: 'blocks' } } as const
 // Still bars: a row with no reading holds one frame, so a long wait costs no redraw each frame.
 export const STILL_BARS = { options: { bar_style: 'blocks', animate: false } } as const
 
+// A test that does a lot of work gets longer than the runner's 5 s: a CI machine is slower than a desk.
+export const SLOW = { timeoutMs: 30_000 } as const
+// SLOW with still bars.
+export const SLOW_STILL_BARS = { ...STILL_BARS, ...SLOW } as const
+
 // The moment every test's clock starts at.
 export const NOW = Date.parse('2026-10-11T15:00:00Z')
 

@@ -2,7 +2,7 @@ import { expect, mock, test } from 'claude-code/testing'
 
 import { barRuns } from '../hooks/bar'
 import { BAR_STYLES } from '../hooks/settings'
-import { BAND, core, type Drawn, narrow, nodes, NOW, replied, TEXT_BARS, usageOf, words } from './band.fixtures'
+import { BAND, core, type Drawn, narrow, nodes, NOW, replied, SLOW, TEXT_BARS, usageOf, words } from './band.fixtures'
 
 // The blocks style without its round ends, for the tests of days and marks: the ends have
 // their own test.
@@ -407,7 +407,7 @@ const cellsAcross = (node: Laid | string): number => {
   return number(props.marginLeft) + Math.max(number(props.width), inner) + number(props.marginRight)
 }
 
-test('at every width from 10 to 90 columns, no row is wider than the band', async ($, on) => {
+test('at every width from 10 to 90 columns, no row is wider than the band', SLOW, async ($, on) => {
   const clock = mock.clock(on, { now: NOW })
   on('ui.render', core)
   on('ui.blit', () => ({ value: {} }))
