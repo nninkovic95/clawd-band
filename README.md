@@ -5,6 +5,9 @@ A Claude Code mod that puts a band above the prompt: an animated pixel-art Clawd
 ![The band during a session: Clawd changes pose with each step while the three bars and their countdowns run](docs/demo/tour.gif)
 
 [![clawd-band's listing on mods4claude](https://mods4claude.com/badge/nninkovic95-clawd-band-plugins-clawd-band.svg)](https://mods4claude.com/mods/nninkovic95-clawd-band-plugins-clawd-band)
+[![Latest version tag](https://img.shields.io/github/v/tag/nninkovic95/clawd-band?sort=semver)](https://github.com/nninkovic95/clawd-band/tags)
+[![MIT licence](https://img.shields.io/github/license/nninkovic95/clawd-band)](LICENSE)
+[![Last commit](https://img.shields.io/github/last-commit/nninkovic95/clawd-band)](https://github.com/nninkovic95/clawd-band/commits/main)
 
 **Status:** in active development by one maintainer. This page describes version 0.4.3, tested on Claude Code 2.1.325. The mod API it is built on is early access, so a Claude Code update can break it.
 
@@ -149,7 +152,7 @@ Nothing running, and no reply in this session yet: a new session, a resumed one,
 
 ### waiting
 
-A turn has begun, or a request has gone out and no word of the reply is back yet. Clawd watches an hourglass run down and tosses it over.
+A turn has begun, or a request has gone out and no word of the reply is back yet. Clawd watches an hourglass run down and tosses it over, or bounces a ball off the floor and catches it.
 
 ### thinking
 
@@ -157,7 +160,7 @@ The model is thinking. Dots count up in a thought cloud, a bulb beside the head 
 
 ### working
 
-The model is replying, or calls any tool not listed below (`TodoWrite`, an MCP tool, and so on). Clawd hammers hot iron on an anvil, types at a laptop, or tosses a pancake in a chef's hat.
+The model is replying, or calls any tool not listed below (`TodoWrite`, an MCP tool, and so on). Clawd hammers hot iron on an anvil, types at a laptop, tosses a pancake in a chef's hat, or squats under a barbell and presses it overhead.
 
 ### reading
 
