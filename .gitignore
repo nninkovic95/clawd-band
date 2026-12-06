@@ -10,3 +10,4 @@ scripts/deploy-gate.sh
 
 # Project agents, tuned for this repo: local only
 .claude/agents/
+.codex/
