@@ -4,7 +4,7 @@ A Claude Code mod that puts a band above the prompt: an animated pixel-art Clawd
 
 ![The band during a session: Clawd changes pose with each step while the three bars and their countdowns run](docs/demo/tour.gif)
 
-[![clawd-band's listing on mods4claude](https://mods4claude.com/badge/nninkovic95-clawd-band.svg)](https://mods4claude.com/mods/nninkovic95-clawd-band)
+[![clawd-band's listing on mods4claude](https://mods4claude.com/badge/nninkovic95-clawd-band-plugins-clawd-band.svg)](https://mods4claude.com/mods/nninkovic95-clawd-band-plugins-clawd-band)
 
 **Status:** in active development by one maintainer. This page describes version 0.4.3, tested on Claude Code 2.1.325. The mod API it is built on is early access, so a Claude Code update can break it.
 
