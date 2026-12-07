@@ -1,9 +1,0 @@
-# Written by Claude Code at each load (it also ignores itself with its own .gitignore)
-**/.claude-plugin/types/
-.mcpb-cache/
-node_modules/
-*.log
-.DS_Store
-Thumbs.db
-.claude/settings.local.json
-scripts/deploy-gate.sh
