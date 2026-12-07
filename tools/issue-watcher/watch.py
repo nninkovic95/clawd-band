@@ -3,8 +3,8 @@
 
 GitHub cannot assign an issue to Claude, so the `claude` label is the "assign to Claude"
 signal. Run outside Claude's sandbox (a systemd user timer), this lists the open issues
-with that label using the user's `gh` login. It sends each new issue to the live interactive
-Claude session in this repo with the message-claude helper.
+with that label using the user's `gh` login. It sends each new issue to the live Claude
+session in this repo (interactive first) with the message-claude helper.
 It writes nothing to GitHub. A local state file records which issues were sent. An issue
 that loses the label is forgotten, so labelling it again sends it again.
 """
@@ -22,11 +22,15 @@ STATE = Path(os.environ.get('XDG_STATE_HOME', Path.home() / '.local/state')) \
 
 
 def pick_session(rows, preferred_name):
-    """The one interactive session to notify, or None when there is none or the choice is unclear."""
+    """The session to notify, or None when there is none or the choice is unclear.
+
+    Interactive sessions come first; background ones count only when no interactive one is open.
+    """
     interactive = [r for r in rows if r.get('kind', 'interactive') == 'interactive']
-    if len(interactive) == 1:
-        return interactive[0]
-    named = [r for r in interactive if r.get('name') == preferred_name]
+    candidates = interactive or rows
+    if len(candidates) == 1:
+        return candidates[0]
+    named = [r for r in candidates if r.get('name') == preferred_name]
     return named[0] if len(named) == 1 else None
 
 
@@ -78,7 +82,7 @@ def run(repo, state, preferred_name, helper):
         rows = call([sys.executable, str(helper), 'find', '--repo', repo_name])['sessions']
         session = pick_session(rows, preferred_name)
         if session is None:
-            print(f'{len(pending)} issue(s) waiting; no single interactive {repo_name} session '
+            print(f'{len(pending)} issue(s) waiting; no single {repo_name} session '
                   f'(name one "{preferred_name}")', file=sys.stderr)
         else:
             for issue in pending:

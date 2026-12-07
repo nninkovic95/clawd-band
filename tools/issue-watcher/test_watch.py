@@ -27,8 +27,20 @@ class PickSession(unittest.TestCase):
     def test_several_without_the_name_is_ambiguous(self):
         self.assertIsNone(watch.pick_session([row('a'), row('b')], 'main'))
 
-    def test_no_interactive_session_gives_none(self):
-        self.assertIsNone(watch.pick_session([row('a', kind='bg')], 'main'))
+    def test_without_interactive_a_single_background_session_is_picked(self):
+        rows = [row('a', kind='background')]
+        self.assertEqual(watch.pick_session(rows, 'main')['sessionId'], 'a')
+
+    def test_without_interactive_several_background_prefer_the_named_one(self):
+        rows = [row('a', 'rework', kind='background'), row('b', 'main', kind='background')]
+        self.assertEqual(watch.pick_session(rows, 'main')['sessionId'], 'b')
+
+    def test_without_interactive_several_unnamed_background_is_ambiguous(self):
+        rows = [row('a', kind='background'), row('b', kind='background')]
+        self.assertIsNone(watch.pick_session(rows, 'main'))
+
+    def test_no_session_gives_none(self):
+        self.assertIsNone(watch.pick_session([], 'main'))
 
 
 class NewIssues(unittest.TestCase):
