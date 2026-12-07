@@ -20,4 +20,4 @@ A problem in Claude Code itself, rather than in this plugin, belongs with Anthro
 
 ## What is in scope
 
-The plugin's code under `plugins/clawd-band/`: what it reads from the session, what it keeps in the plugin store, and its one request to `api.anthropic.com` (see [Endpoints](README.md#endpoints) and [Privacy](README.md#privacy)). The developer tools in `scripts/` and the GitHub workflows are in scope too, though the plugin never runs them.
+The plugin's code under `plugins/clawd-band/`: what it reads from the session, what it keeps in the plugin store, and its one request to `api.anthropic.com` (see [Endpoints](README.md#endpoints) and [Privacy](README.md#privacy)). The developer tools in `scripts/` (on the `dev` branch) and the GitHub workflows are in scope too, though the plugin never runs them.
