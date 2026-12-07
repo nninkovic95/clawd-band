@@ -10,15 +10,34 @@ on:
   pull_request_review:
     types: [submitted]
 
+# Runs that start Claude queue per issue or PR, so one run's label-done cannot clear
+# `in-progress` while another run on the same item still works. The condition repeats
+# the label-start gate; every other event gets its own group (the run id) and is never
+# queued. GitHub keeps only the newest waiting run per group, so a third overlapping
+# request cancels the waiting second one.
+concurrency:
+  group: >-
+    ${{ (
+      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
+      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
+      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
+      (github.event_name == 'issues' && github.event.action == 'opened' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude'))) ||
+      (github.event_name == 'issues' && github.event.label.name == 'claude')
+    ) && format('claude-{0}', github.event.issue.number || github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: false
+
 jobs:
   # Marks the issue or PR `in-progress` while Claude works on it. The label jobs use
   # GITHUB_TOKEN, whose events start no new runs, so the label cannot retrigger this file.
   label-start:
+    # The body/title mention counts only when the issue is opened, as in the action itself;
+    # otherwise any later label or assignee would start a run.
     if: |
       (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
       (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
       (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
-      (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude'))) || (github.event_name == 'issues' && github.event.label.name == 'claude')
+      (github.event_name == 'issues' && github.event.action == 'opened' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude'))) ||
+      (github.event_name == 'issues' && github.event.label.name == 'claude')
     runs-on: ubuntu-latest
     permissions:
       issues: write
