@@ -2,7 +2,7 @@
 
 ## Branches
 
-Branch from `dev` and open pull requests against `dev`. `main` is what the marketplace installs: `.github/workflows/deliver.yml` writes each push to `dev` onto it, without the files `.mainignore` lists. Never commit to `main` directly; the next delivery would undo it.
+Branch from `dev` and open pull requests against `dev`. `main` is what the marketplace installs: `.github/workflows/deliver.yml` merges each push to `dev` into it through a pull request, without the files `.mainignore` lists, and `main`'s ruleset takes no direct pushes. A file belongs on `main` only when the marketplace install or a workflow GitHub reads from `main` needs it; anything else goes in `.mainignore`. The marketplace file lives on `main` only (README, Development, says how to restore it in a local clone).
 
 ## Agent skills
 
