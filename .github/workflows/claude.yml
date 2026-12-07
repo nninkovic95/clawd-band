@@ -10,31 +10,57 @@ on:
   pull_request_review:
     types: [submitted]
 
+# One run at a time per issue or pull request; a second request waits for the first.
+concurrency:
+  group: claude-${{ github.event.issue.number || github.event.pull_request.number }}
+  cancel-in-progress: false
+
 jobs:
   claude:
+    # A new label starts a run only when it is `claude`, so adding `in-progress`
+    # or any other label to an issue that mentions @claude starts nothing.
     if: |
       (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
       (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
       (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
-      (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude'))) || (github.event_name == 'issues' && github.event.label.name == 'claude')
+      (github.event_name == 'issues' && github.event.action != 'labeled' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude'))) ||
+      (github.event_name == 'issues' && github.event.action == 'labeled' && github.event.label.name == 'claude')
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       pull-requests: read
-      issues: read
-      id-token: write
+      issues: write # for the in-progress label
+      id-token: write # for the Claude API sign-in (workload identity federation)
       actions: read # Required for Claude to read CI results on PRs
+    env:
+      # Workload identity federation: the run signs in with its GitHub OIDC token, no stored secret.
+      ANTHROPIC_FEDERATION_RULE_ID: fdrl_018Mn7oEbAtGTBSwsNGYuCpN
+      ANTHROPIC_ORGANIZATION_ID: 21cc1e1a-05f2-4648-bbdc-77b5f0a181ce
+      ANTHROPIC_SERVICE_ACCOUNT_ID: svac_017zA5HXEXwFkyxc2WmwfCPE
+      ANTHROPIC_WORKSPACE_ID: wrkspc_01WH9UY6UxaPtFg3Vtq6cdJj
+      ITEM_NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
 
+      - name: Check the Claude API sign-in
+        run: bash .github/scripts/claude-preflight.sh
+
+      - name: Mark in progress
+        run: bash .github/scripts/in-progress.sh add
+
       - name: Run Claude Code
         id: claude
         uses: anthropics/claude-code-action@v1
         with:
-          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_federation_rule_id: ${{ env.ANTHROPIC_FEDERATION_RULE_ID }}
+          anthropic_organization_id: ${{ env.ANTHROPIC_ORGANIZATION_ID }}
+          anthropic_service_account_id: ${{ env.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          anthropic_workspace_id: ${{ env.ANTHROPIC_WORKSPACE_ID }}
           label_trigger: claude
 
           # Haiku by default. Sonnet when the issue or PR has the `sonnet` label,
@@ -54,3 +80,6 @@ jobs:
           # or https://code.claude.com/docs/en/cli-reference for available options
           # claude_args: '--allowed-tools Bash(gh pr *)'
 
+      - name: Clear in progress
+        if: always()
+        run: bash .github/scripts/in-progress.sh remove
