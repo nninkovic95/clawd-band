@@ -1,6 +1,6 @@
 # Publishes the GitHub release when a version tag is pushed, so a tag never sits without one.
 # The tagged commit must be on main, and its plugin.json version must match the tag.
-name: Release
+name: Semver
 
 on:
   push:
