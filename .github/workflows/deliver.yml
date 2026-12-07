@@ -2,7 +2,7 @@
 # one delivery commit with dev's files minus those .mainignore lists, merged into main
 # through a pull request (see deliver.sh). main is what the marketplace installs, and its
 # ruleset takes no direct pushes, so this workflow is the only way main changes.
-name: Deliver to main
+name: Roadie
 
 on:
   push:

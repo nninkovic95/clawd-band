@@ -2,7 +2,7 @@
 # A push that changes the minor or major version opens or updates the one bump PR.
 # A manual run lists whatever version main has, so a patch goes out only by hand.
 # deliver.yml calls this with the main commit it pushed, since that push starts no workflows.
-name: Build with Claude listing
+name: Setlist bump
 
 on:
   push:
