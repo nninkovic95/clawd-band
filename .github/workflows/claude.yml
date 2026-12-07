@@ -10,13 +10,63 @@ on:
   pull_request_review:
     types: [submitted]
 
+# Runs that start Claude queue per issue or PR, so one run's label-done cannot clear
+# `in-progress` while another run on the same item still works. The condition repeats
+# the label-start gate; every other event gets its own group (the run id) and is never
+# queued. GitHub keeps only the newest waiting run per group, so a third overlapping
+# request cancels the waiting second one.
+concurrency:
+  group: >-
+    ${{ (
+      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
+      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
+      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
+      (github.event_name == 'issues' && github.event.action == 'opened' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude'))) ||
+      (github.event_name == 'issues' && github.event.label.name == 'claude')
+    ) && format('claude-{0}', github.event.issue.number || github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: false
+
 jobs:
-  claude:
+  # Marks the issue or PR `in-progress` while Claude works on it. The label jobs use
+  # GITHUB_TOKEN, whose events start no new runs, so the label cannot retrigger this file.
+  label-start:
+    # The body/title mention counts only when the issue is opened, as in the action itself;
+    # otherwise any later label or assignee would start a run.
     if: |
       (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
       (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
       (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
-      (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude'))) || (github.event_name == 'issues' && github.event.label.name == 'claude')
+      (github.event_name == 'issues' && github.event.action == 'opened' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude'))) ||
+      (github.event_name == 'issues' && github.event.label.name == 'claude')
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Add in-progress label
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$NUMBER/labels" -f "labels[]=in-progress"
+
+  label-done:
+    needs: [label-start, claude]
+    if: always() && needs.label-start.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Remove in-progress label
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+        run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/$NUMBER/labels/in-progress"
+
+  claude:
+    needs: label-start
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -38,7 +88,9 @@ jobs:
           label_trigger: claude
 
           # Haiku by default. Sonnet when the issue or PR has the `sonnet` label,
-          # or the request says `/sonnet`.
+          # or the request says `/sonnet`. Never Opus.
+          # Note: /install-github-app rewrites this file to its template. Choose
+          # "Skip workflow update (configure secrets only)" there to keep these settings.
           claude_args: >-
             --model ${{ (contains(github.event.comment.body, '/sonnet') || contains(github.event.review.body, '/sonnet') || contains(github.event.issue.body, '/sonnet') || contains(github.event.issue.labels.*.name, 'sonnet') || contains(github.event.pull_request.labels.*.name, 'sonnet')) && 'claude-sonnet-5-5' || 'claude-haiku-5-5' }}
 
@@ -53,4 +105,3 @@ jobs:
           # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
           # or https://code.claude.com/docs/en/cli-reference for available options
           # claude_args: '--allowed-tools Bash(gh pr *)'
-
