@@ -1,0 +1,25 @@
+name: Claude sign-in check
+
+# Run by hand to check that the Claude workflows can sign in to the Claude API.
+# It runs the same check that starts every Claude run (.github/scripts/claude-preflight.sh).
+on: workflow_dispatch
+
+permissions:
+  contents: read
+  id-token: write # for the Claude API sign-in (workload identity federation)
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ANTHROPIC_FEDERATION_RULE_ID: fdrl_018Mn7oEbAtGTBSwsNGYuCpN
+      ANTHROPIC_ORGANIZATION_ID: 21cc1e1a-05f2-4648-bbdc-77b5f0a181ce
+      ANTHROPIC_SERVICE_ACCOUNT_ID: svac_017zA5HXEXwFkyxc2WmwfCPE
+      ANTHROPIC_WORKSPACE_ID: wrkspc_01WH9UY6UxaPtFg3Vtq6cdJj
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Check the Claude API sign-in
+        run: bash .github/scripts/claude-preflight.sh
