@@ -228,7 +228,7 @@ Once a second the band asks the terminal whether it draws pictures, by swapping 
 
 ### About the demo
 
-kitty's graphics protocol draws Clawd and the bars as images on their own layer, and terminal recorders such as asciinema record only the text stream, so a recording would show the labels and countdowns alone. The GIF at the top is therefore rendered by [`scripts/render-demo.ts`](scripts/render-demo.ts) from the mod's own frame data (`plugins/clawd-band/hooks/sprite.ts`). The script follows the band's layout in `plugins/clawd-band/hooks/band.tsx` and uses Claude Code's dark-theme colours. It shows each of the fifteen poses in turn and ends on a cold cache. To re-render it:
+kitty's graphics protocol draws Clawd and the bars as images on their own layer, and terminal recorders such as asciinema record only the text stream, so a recording would show the labels and countdowns alone. The GIF at the top is therefore rendered by [`scripts/render-demo.ts`](https://github.com/nninkovic95/clawd-band/blob/dev/scripts/render-demo.ts) on the `dev` branch from the mod's own frame data (`plugins/clawd-band/hooks/sprite.ts`). The script follows the band's layout in `plugins/clawd-band/hooks/band.tsx` and uses Claude Code's dark-theme colours. It shows each of the fifteen poses in turn and ends on a cold cache. To re-render it:
 
 ```sh
 node scripts/render-demo.ts   # needs node 23.6+, rsvg-convert and ImageMagick
@@ -351,7 +351,7 @@ Where the code lives: the band's drawing in `plugins/clawd-band/hooks/band.tsx`,
 
 ## Development
 
-Work happens on the `dev` branch: open pull requests against `dev`, not `main`. Each push to `dev` is delivered to `main` as one commit, without the files `.mainignore` lists (the tests), so the tests below are on `dev` only.
+Work happens on the `dev` branch: open pull requests against `dev`, not `main`. Each push to `dev` is delivered to `main` as one commit, without the files `.mainignore` lists (the tests, the developer tools in `scripts/`, the issue watcher and the project agents), so those are on `dev` only.
 
 ```sh
 claude plugin validate plugins/clawd-band
@@ -374,7 +374,7 @@ claude plugin test plugins/clawd-band
 
 Saving a file while the mod is loaded through `--plugin-dir` hot-reloads it.
 
-`scripts/` holds four developer tools that the plugin never runs. `render-demo.ts` writes the demo GIF, `docs/demo/tour.gif`; `render-icon.ts` writes `plugins/clawd-band/.claude-plugin/icon.png`; `render-preview.ts` writes `docs/preview/poses.html`, a page that plays every pose as the picture and as the text Clawd side by side; `render-transitions.ts` writes `docs/preview/transitions.html`, a page that plays written-down turns through the pose rules beside the same turns cut from pose to pose. All are run by hand with node and only write their one file.
+`scripts/`, on `dev` only, holds four developer tools that the plugin never runs. `render-demo.ts` writes the demo GIF, `docs/demo/tour.gif`; `render-icon.ts` writes `plugins/clawd-band/.claude-plugin/icon.png`; `render-preview.ts` writes `docs/preview/poses.html`, a page that plays every pose as the picture and as the text Clawd side by side; `render-transitions.ts` writes `docs/preview/transitions.html`, a page that plays written-down turns through the pose rules beside the same turns cut from pose to pose. All are run by hand with node and only write their one file.
 
 ## Credits
 

@@ -1,7 +1,0 @@
-[Unit]
-Description=Tell the local Claude session about clawd-band issues labelled claude
-
-[Service]
-Type=oneshot
-Environment=PATH=/usr/local/bin:/usr/bin
-ExecStart=/usr/bin/python3 -B %h/dev/clawd-band/tools/issue-watcher/watch.py
