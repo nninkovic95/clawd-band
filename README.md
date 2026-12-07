@@ -6,7 +6,7 @@ A Claude Code mod that puts a band above the prompt: an animated pixel-art Clawd
 
 [![clawd-band's listing on mods4claude](https://mods4claude.com/badge/nninkovic95-clawd-band-plugins-clawd-band.svg)](https://mods4claude.com/mods/nninkovic95-clawd-band-plugins-clawd-band)
 [![Latest version tag](https://img.shields.io/github/v/tag/nninkovic95/clawd-band?sort=semver)](https://github.com/nninkovic95/clawd-band/tags)
-[![Tests](https://github.com/nninkovic95/clawd-band/actions/workflows/tests.yml/badge.svg)](https://github.com/nninkovic95/clawd-band/actions/workflows/tests.yml)
+[![Tests](https://github.com/nninkovic95/clawd-band/actions/workflows/tests.yml/badge.svg?branch=dev)](https://github.com/nninkovic95/clawd-band/actions/workflows/tests.yml)
 [![MIT licence](https://img.shields.io/github/license/nninkovic95/clawd-band)](LICENSE)
 [![Last commit](https://img.shields.io/github/last-commit/nninkovic95/clawd-band)](https://github.com/nninkovic95/clawd-band/commits/main)
 
@@ -351,7 +351,13 @@ Where the code lives: the band's drawing in `plugins/clawd-band/hooks/band.tsx`,
 
 ## Development
 
-Work happens on the `dev` branch: open pull requests against `dev`, not `main`. Each push to `dev` is delivered to `main` as one commit, without the files `.mainignore` lists (the tests, the developer tools in `scripts/`, the issue watcher and the project agents), so those are on `dev` only.
+Work happens on the `dev` branch: open pull requests against `dev`, not `main`. `main` is what the marketplace installs, and it holds only what that install and the workflows GitHub reads from `main` need: the plugin without its tests, the marketplace file, this README, LICENSE, SECURITY.md and the demo GIF, the Claude and release workflows and the version-bump workflow, with their scripts. Each push to `dev` is delivered to `main` as one commit, merged through a pull request that `deliver.yml` opens and merges itself; `main` takes no direct pushes. Everything `.mainignore` lists (the tests, the developer tools in `scripts/`, the issue watcher, the project agents, the agent docs and preview pages, and the delivery, test and PR review workflows) is on `dev` only.
+
+The marketplace file, `.claude-plugin/marketplace.json`, is the other way round: it lives on `main` only, and `dev` ignores it. A clone on `dev` that Claude Code loads as a directory marketplace still needs it; after the pull that removes it, restore an untracked copy from `main`, in the clone:
+
+```sh
+git show origin/main:.claude-plugin/marketplace.json > .claude-plugin/marketplace.json
+```
 
 ```sh
 claude plugin validate plugins/clawd-band
