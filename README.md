@@ -40,6 +40,17 @@ Claude Code's status line is one line of text that a script of yours prints. cla
 
 It does not track cost or keep a history, and the band is drawn in the terminal only: in the desktop app and the IDE extensions there is no band. If you want cost per session or usage over time, a status-line script or a usage tool is the better fit.
 
+## Use cases
+
+The band needs no prompt: it is there as soon as a session starts. These are the questions it answers.
+
+1. **Will my week last?** Glance at the `7d` bar. Each segment is a day, so a fill ahead of the day you are on means you are spending faster than an even pace. Once the fill reaches the last two segments with fewer segments left than days to the reset, their unused part turns the warning colour (red by default). Point at the row for how long what is left lasts at the pace so far.
+2. **Should I start the big task now?** Before a long refactor or a run of subagents, look at the `5h` bar and its countdown. At 85% with `00h-20m-12s` left, waiting for the reset gives the task a whole window.
+3. **Is the cache still warm?** The context row's countdown says how long until the prompt cache goes cold. A message sent before it reads `cold` reuses the cache; one sent after re-sends the whole context at the cache-write price. When the bar is nearly full, it is time to `/compact` or start afresh.
+4. **What is Claude doing, and does it need me?** From the corner of your eye, Clawd shows reading, writing, running a command, searching, delegating to a subagent, or waiting on your answer to a question.
+
+Type `/clawd` to change any of it: which rows show, the bar style, the colours.
+
 ## Requirements
 
 - **Claude Code with mods** (function-hook plugins): tested on 2.1.325. Older builds are untested.
@@ -68,7 +79,7 @@ To run it from a clone while you work on it: `claude --plugin-dir /path/to/clawd
 
 ## Configuration
 
-Type `/clawd` to open the mod's settings in a panel: a button for each on/off option, a picker for each choice, and a text field for the colours and the cell shape. A change takes effect at once.
+Type `/clawd` to open the mod's settings. It opens Claude Code's own settings screen for the plugin (`/plugin configure clawd-band@clawd-band`); where that screen does not open, for example in a copy installed from another marketplace, it opens a panel of the mod's own instead: a button for each on/off option, a picker for each choice, and a text field for the colours and the cell shape. A change takes effect at once.
 
 The same options are the plugin's `userConfig` fields, Claude Code's standard way for a plugin to take settings, so they are also on the screen shown at install and in `/config`, where each one is a row. Claude Code stores them in `~/.claude/settings.json` under `pluginConfigs`:
 
@@ -290,7 +301,7 @@ Everything the mod registers with Claude Code. The hooks are in `plugins/clawd-b
 | `turn.step` | Pose: waiting, then thinking, working or the tool being called; the model line; the cache countdown | the kind of each part of the reply, a tool's name, the model and effort, whether the reply reported usage, whether the step is a subagent's | no; the stream is passed on as it came |
 | `tool.call` | Hold the tool's pose while it runs (a subagent's as a glance) | the tool's name, whether the call is a subagent's | no; the call and its result are passed on |
 | `turn.complete` | Pose: the ending for how the turn ended; read the usage again | the reason the turn ended, whether the turn is a subagent's | no |
-| `command.run` `clawd` | Open the settings panel | nothing | opens the panel; prints nothing in the transcript |
+| `command.run` `clawd` | Open the settings | nothing | runs `/plugin configure clawd-band@clawd-band`, and opens the panel where that does not open; prints nothing in the transcript |
 | `ui.render` `Spinner` | Clawd is the only thing that moves; pose: compacting | the surface, whether the spinner's message says a compaction is running | draws an empty box in place of Claude Code's spinner, in the terminal, unless `keep_spinner` is on |
 | `ui.render` `PromptHint` | Drop the effort pill, which the model line already shows | the hint line's text | rewrites the hint line without the pill, only when `show_model` is on |
 | `ui.render` `AbovePrompt` | Draw the band | the band's width, whether a turn is running, whether a survey holds the band | draws the band, in the terminal; leaves it to a survey |
@@ -309,12 +320,34 @@ Calls it makes on Claude Code:
 | `$.ui.invalidate`, `$.ui.resolve` | Ask for a redraw; get the terminal's elements to draw with |
 | `$.ui.log` | The debug-log line described under [Privacy](#privacy) |
 | `$.command.register` | Offer `/clawd` |
+| `$.command.run` | For `/clawd`, run Claude Code's `/plugin configure` for this plugin; the one command it runs |
 | `$.ui.open`, `$.ui.toast` | Open the settings panel; say why a setting could not be changed |
 | `$.config.list`, `$.config.set` | List the settings rows for the panel (it uses this mod's own); change the one you acted on |
 
-It runs no commands, reads no files and reads no environment variables.
+Besides that one Claude Code command, it runs no commands, no shell and no programs, reads no files and reads no environment variables.
 
 Where the code lives: the band's drawing in `plugins/clawd-band/hooks/band.tsx`, the pill bars in `plugins/clawd-band/hooks/pill.ts`, the layout both bars share in `plugins/clawd-band/hooks/bar.ts`, the checked options in `plugins/clawd-band/hooks/settings.ts`, the usage readings in `plugins/clawd-band/hooks/usage/` (`model.ts` the reading, `store.ts` what the store holds, `account.ts` the request and its retries) and the merge step they share in `plugins/clawd-band/hooks/merge.ts`, the context estimate in `plugins/clawd-band/hooks/context.ts`, the settings panel in `plugins/clawd-band/hooks/panel.tsx`, the sprites in `plugins/clawd-band/hooks/sprite.ts` and the rules for which pose shows when in `plugins/clawd-band/hooks/pose.ts`.
+
+## Troubleshooting
+
+| What you see | Why, and what to do |
+| --- | --- |
+| No band at all | The band is drawn in the terminal only: the desktop app and the IDE extensions have none. In a terminal, check in `/plugin` that clawd-band is installed and enabled, and that Claude Code is a build with mods (see [Requirements](#requirements)). With Clawd, the model line and all three bars turned off, the mod draws nothing: open `/clawd`. |
+| The band broke after a Claude Code update | The mod API is early access and can change. Update the plugin through `/plugin`; if that does not fix it, [open an issue](https://github.com/nninkovic95/clawd-band/issues) with both versions. |
+| The `7d` and `5h` bars read `--` | Those windows belong to a claude.ai Pro or Max login; an API-key session has none. With a subscription, they fill after the next reply. If they stay empty, run Claude Code with `--debug`: the debug log gets one line saying how the account request went (`answered`, `no-sign-in`, `api-key`, `http <status>`, `timeout`, `refused or no network`). With `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` set the request is refused, and the bars follow your replies only. |
+| The bars lag behind `/usage` | A reading moves the bar when a window moves by a whole point, after every turn, and when another session on the machine takes a newer one. Use on claude.ai or another device shows up after the next reply here. See [Where the numbers come from](#where-the-numbers-come-from). |
+| Clawd and the bars are text, not pictures | Pictures need the kitty graphics protocol. Background sessions also need `CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1` (see [Requirements](#requirements)). Check that `sprite` is `picture` and `bar_style` is `pill`. |
+| Pictures look squashed or stretched | Set `cell_ratio` to your terminal's cell shape: how many times taller than wide one character cell is. |
+| Text bars have boxes or `?` at their ends | The `blocks` style uses a [Nerd Font](https://www.nerdfonts.com/)'s half circles. Install one in your terminal, or set `bar_style` to `dots`. |
+| Clawd or the countdowns are gone | The window is narrow: the countdowns shorten and go first, then Clawd turns to text and hides. Widen the window. |
+| Nothing shows under the pointer | The terminal has to report the pointer to Claude Code. It has been tried in kitty. |
+| Bar colours look wrong on a light theme | Pictures are painted with the dark theme's colours. Set the colours as hex (see [Colours](#colours)). |
+
+## Support
+
+- **Questions, bugs and requests:** [open an issue](https://github.com/nninkovic95/clawd-band/issues). Give the clawd-band version, `claude --version`, your terminal, and what the band showed.
+- **Security problems:** report them privately, as [SECURITY.md](SECURITY.md) says, not in a public issue.
+- **Trying it out:** no test account or sample data is needed. Clawd, the model line and the context bar work with any login, an API key included; the usage bars need a claude.ai Pro or Max login. The [use cases](#use-cases) above are things to try in a normal session.
 
 ## Development
 
