@@ -1,16 +1,13 @@
-# Runs the plugin's own checks on every push and pull request that touches it.
+# Runs the plugin's own checks on dev, where the tests live (main is delivered without them).
+# The `test` job is a required check for pull requests into dev, so it has no paths filter:
+# a required check that never starts would block the pull request.
 name: Tests
 
 on:
   push:
-    branches: [main]
-    paths:
-      - 'plugins/clawd-band/**'
-      - '.github/workflows/tests.yml'
+    branches: [dev]
   pull_request:
-    paths:
-      - 'plugins/clawd-band/**'
-      - '.github/workflows/tests.yml'
+    branches: [dev]
   workflow_dispatch:
 
 permissions:

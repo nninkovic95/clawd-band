@@ -1,5 +1,9 @@
 # clawd-band
 
+## Branches
+
+Branch from `dev` and open pull requests against `dev`. `main` is what the marketplace installs: `.github/workflows/deliver.yml` writes each push to `dev` onto it, without the files `.mainignore` lists. Never commit to `main` directly; the next delivery would undo it.
+
 ## Agent skills
 
 ### Issue tracker

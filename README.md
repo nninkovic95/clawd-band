@@ -351,6 +351,8 @@ Where the code lives: the band's drawing in `plugins/clawd-band/hooks/band.tsx`,
 
 ## Development
 
+Work happens on the `dev` branch: open pull requests against `dev`, not `main`. Each push to `dev` is delivered to `main` as one commit, without the files `.mainignore` lists (the tests), so the tests below are on `dev` only.
+
 ```sh
 claude plugin validate plugins/clawd-band
 claude plugin test plugins/clawd-band
