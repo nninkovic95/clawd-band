@@ -8,8 +8,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     env:
-      RULE_ID: fdrl_REPLACE
-      SA_ID: svac_REPLACE
+      RULE_ID: fdrl_018Mn7oEbAtGTBSwsNGYuCpN
+      SA_ID: svac_017zA5HXEXwFkyxc2WmwfCPE
       ORG_ID: 21cc1e1a-05f2-4648-bbdc-77b5f0a181ce
       WS_ID: wrkspc_01WH9UY6UxaPtFg3Vtq6cdJj
       GRANT: urn:ietf:params:oauth:grant-type:jwt-bearer
