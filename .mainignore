@@ -1,7 +1,16 @@
 # Files that live on dev but are not delivered to main (gitignore format).
 # deliver.yml removes every tracked file these lines match before it commits to main.
+# main keeps only what the marketplace install and the workflows GitHub reads from main need.
 /plugins/clawd-band/tests/
 /scripts/
 /tools/issue-watcher/
 /.claude/
 /.mainignore
+/.gitignore
+/CLAUDE.md
+/docs/agents/
+/docs/preview/
+/.github/workflows/deliver.yml
+/.github/scripts/deliver.sh
+/.github/workflows/tests.yml
+/.github/workflows/claude-code-review.yml

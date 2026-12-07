@@ -7,3 +7,5 @@ node_modules/
 Thumbs.db
 .claude/settings.local.json
 scripts/deploy-gate.sh
+# The marketplace file lives on main only; a local clone on dev keeps an untracked copy (see README)
+/.claude-plugin/marketplace.json
