@@ -3,29 +3,31 @@ name: Claude Code Review
 on:
   pull_request:
     types: [opened, synchronize, ready_for_review, reopened, labeled]
-    # Optional: Only run on specific file changes
-    # paths:
-    #   - "src/**/*.ts"
-    #   - "src/**/*.tsx"
-    #   - "src/**/*.js"
-    #   - "src/**/*.jsx"
+
+# A new push to the same pull request replaces a review that is still running.
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   claude-review:
     # A new label reruns the review only when it is `sonnet`.
     if: github.event.action != 'labeled' || github.event.label.name == 'sonnet'
-    # Optional: Filter by PR author
-    # if: |
-    #   github.event.pull_request.user.login == 'external-contributor' ||
-    #   github.event.pull_request.user.login == 'new-developer' ||
-    #   github.event.pull_request.author_association == 'FIRST_TIME_CONTRIBUTOR'
-
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
       pull-requests: read
-      issues: read
-      id-token: write
+      issues: write # for the in-progress label
+      id-token: write # for the Claude API sign-in (workload identity federation)
+    env:
+      # Workload identity federation: the run signs in with its GitHub OIDC token, no stored secret.
+      ANTHROPIC_FEDERATION_RULE_ID: fdrl_018Mn7oEbAtGTBSwsNGYuCpN
+      ANTHROPIC_ORGANIZATION_ID: 21cc1e1a-05f2-4648-bbdc-77b5f0a181ce
+      ANTHROPIC_SERVICE_ACCOUNT_ID: svac_017zA5HXEXwFkyxc2WmwfCPE
+      ANTHROPIC_WORKSPACE_ID: wrkspc_01WH9UY6UxaPtFg3Vtq6cdJj
+      ITEM_NUMBER: ${{ github.event.pull_request.number }}
+      GH_TOKEN: ${{ github.token }}
 
     steps:
       - name: Checkout repository
@@ -33,11 +35,20 @@ jobs:
         with:
           fetch-depth: 1
 
+      - name: Check the Claude API sign-in
+        run: bash .github/scripts/claude-preflight.sh
+
+      - name: Mark in progress
+        run: bash .github/scripts/in-progress.sh add
+
       - name: Run Claude Code Review
         id: claude-review
         uses: anthropics/claude-code-action@v1
         with:
-          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_federation_rule_id: ${{ env.ANTHROPIC_FEDERATION_RULE_ID }}
+          anthropic_organization_id: ${{ env.ANTHROPIC_ORGANIZATION_ID }}
+          anthropic_service_account_id: ${{ env.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          anthropic_workspace_id: ${{ env.ANTHROPIC_WORKSPACE_ID }}
           plugin_marketplaces: 'https://github.com/anthropics/claude-code.git'
           plugins: 'code-review@claude-code-plugins'
           prompt: '/code-review:code-review --comment ${{ github.repository }}/pull/${{ github.event.pull_request.number }}'
@@ -45,6 +56,7 @@ jobs:
           claude_args: >-
             --model ${{ contains(github.event.pull_request.labels.*.name, 'sonnet') && 'claude-sonnet-5-5' || 'claude-haiku-5-5' }}
             --allowedTools "mcp__github_inline_comment__create_inline_comment"
-          # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
-          # or https://code.claude.com/docs/en/cli-reference for available options
 
+      - name: Clear in progress
+        if: always()
+        run: bash .github/scripts/in-progress.sh remove
