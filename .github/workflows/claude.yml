@@ -36,6 +36,9 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           label_trigger: claude
+          # TEMPORARY: prints Claude's full output so the hidden error shows. The log is public.
+          # Remove once the failing runs are understood.
+          show_full_output: true
 
           # Haiku by default. Sonnet when the issue or PR has the `sonnet` label,
           # or the request says `/sonnet`.
