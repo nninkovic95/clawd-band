@@ -1,7 +1,7 @@
 # Runs the plugin's own checks on dev, where the tests live (main is delivered without them).
 # The `test` job is a required check for pull requests into dev, so it has no paths filter:
 # a required check that never starts would block the pull request.
-name: Tests
+name: Soundcheck
 
 on:
   push:
