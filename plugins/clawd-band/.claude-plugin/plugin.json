@@ -7,7 +7,6 @@
   "repository": "https://github.com/nninkovic95/clawd-band",
   "license": "MIT",
   "privacyPolicyUrl": "https://github.com/nninkovic95/clawd-band#privacy",
-  "network": { "hosts": ["api.anthropic.com"] },
   "keywords": ["clawd", "usage", "rate-limits", "kitty", "mod"],
   "types": "./types/index.d.ts",
   "userConfig": {
