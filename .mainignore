@@ -1,0 +1,4 @@
+# Files that live on dev but are not delivered to main (gitignore format).
+# deliver.yml removes every tracked file these lines match before it commits to main.
+/plugins/clawd-band/tests/
+/.mainignore

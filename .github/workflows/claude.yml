@@ -86,6 +86,8 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           label_trigger: claude
+          # Work branches start from dev; deliver.yml carries dev to main.
+          base_branch: dev
 
           # Haiku by default. Sonnet when the issue or PR has the `sonnet` label,
           # or the request says `/sonnet`. Never Opus.
