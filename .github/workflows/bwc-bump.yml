@@ -1,6 +1,7 @@
 # Keeps the clawd-band entry on Build with Claude current.
 # A push that changes the minor or major version opens or updates the one bump PR.
 # A manual run lists whatever version main has, so a patch goes out only by hand.
+# deliver.yml calls this with the main commit it pushed, since that push starts no workflows.
 name: Build with Claude listing
 
 on:
@@ -13,6 +14,12 @@ on:
         description: Show the change and the PR text without writing anything
         type: boolean
         default: false
+  workflow_call:
+    inputs:
+      plugin_sha:
+        description: The main commit to list
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -23,17 +30,19 @@ concurrency:
 
 jobs:
   bump:
-    if: github.repository == 'nninkovic95/clawd-band' && github.ref == 'refs/heads/main'
+    if: github.repository == 'nninkovic95/clawd-band' && (github.ref == 'refs/heads/main' || inputs.plugin_sha)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.plugin_sha || github.sha }}
           persist-credentials: false
       - name: Bump the listing
         run: node .github/scripts/bwc-bump.mjs
         env:
           GH_TOKEN: ${{ secrets.BWC_TOKEN }}
-          MODE: ${{ github.event_name == 'workflow_dispatch' && 'manual' || 'auto' }}
-          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '0' }}
-          PLUGIN_SHA: ${{ github.sha }}
+          # A called run sees its caller's event, so only a direct manual run counts as manual.
+          MODE: ${{ !inputs.plugin_sha && github.event_name == 'workflow_dispatch' && 'manual' || 'auto' }}
+          DRY_RUN: ${{ !inputs.plugin_sha && github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '0' }}
+          PLUGIN_SHA: ${{ inputs.plugin_sha || github.sha }}

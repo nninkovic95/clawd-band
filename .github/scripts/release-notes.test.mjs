@@ -15,6 +15,17 @@ test('drops the Co-Authored-By trailers and the blank lines before them', () => 
   assert.equal(releaseNotes(message), 'Fix the loading bar\n\nThe bar no longer flickers.\n');
 });
 
+test('drops the Delivered-from trailer that deliver.yml adds', () => {
+  const message = [
+    'Release 0.5.0: tests live on dev',
+    '',
+    'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>',
+    'Delivered-from: 0123456789abcdef0123456789abcdef01234567',
+    '',
+  ].join('\n');
+  assert.equal(releaseNotes(message), 'Tests live on dev\n');
+});
+
 test('turns "Release X.Y.Z: summary" into a capitalised summary', () => {
   const message = [
     'Release 0.4.3: ball and barbell animations, tiled wide bars',
